@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>会話ロボットのアーキテクチャ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #152d38;
+      --muted: #425b65;
+      --paper: #edf3f3;
+      --white: #fcfdfd;
+      --boundary: #bdcdce;
+      --edge: #086153;
+      --cloud: #184c69;
+      --external: #7a441a;
+      --notification: #29734c;
+      font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    h1, h2, h3, p, ol, dl, dd { margin: 0; }
+    main { max-width: 1260px; padding: clamp(24px, 4.8vw, 64px); margin: auto; }
+    .intro {
+      padding: 0 0 24px;
+      border-bottom: 2px solid var(--ink);
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    h1 { font-size: clamp(1.9rem, 5.5vw, 3.6rem); line-height: 1.16; letter-spacing: -.045em; }
+    h1 span { white-space: nowrap; }
+    .intro p { margin-top: 12px; color: var(--muted); font-size: clamp(.91rem, 1.5vw, 1.06rem); }
+    .region { align-self: end; margin: 0; padding: .58rem .75rem; border: 1px solid #849fa2; font-size: .82rem; white-space: nowrap; }
+    .region code { font-weight: 700; }
+    .lane { background: var(--white); border: 1px solid var(--boundary); margin-top: 22px; padding: clamp(14px, 2.3vw, 27px); }
+    .lane-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 21px; }
+    h2 { padding-left: 10px; border-left: 4px solid var(--cloud); font-size: 1.42rem; line-height: 1.35; }
+    .notification h2 { border-color: var(--notification); }
+    .lane-title p { color: var(--muted); font-size: .86rem; }
+    .audio-flow {
+      display: grid;
+      align-items: center;
+      grid-template-columns: minmax(0, 1fr) minmax(64px, .43fr) minmax(0, 1.05fr) 43px minmax(0, 1.65fr);
+    }
+    .node, .services li {
+      padding: 14px;
+      background: #f3f8fa;
+      border: 1px solid #b4cdd8;
+      border-top: 3px solid var(--cloud);
+    }
+    .node h3, .service-name { font-size: 1rem; line-height: 1.38; font-weight: 760; }
+    .node p, .services li p { margin-top: 5px; color: var(--muted); font-size: .83rem; line-height: 1.48; }
+    .node.edge { background: #e7f3ed; border-color: #a6cbbd; border-top-color: var(--edge); }
+    .node.center { background: #dbeaf1; border-color: #a8c4d3; border-top-color: var(--cloud); }
+    .node.outside, .services .fish { background: #fbf1e6; border-color: #d9bca3; border-top-color: var(--external); }
+    .scope { display: block; margin-bottom: 6px; color: var(--cloud); font-size: .71rem; font-weight: 760; }
+    .edge .scope { color: var(--edge); }
+    .outside .scope, .fish .scope { color: var(--external); }
+    .link { position: relative; min-width: 26px; min-height: 46px; color: var(--cloud); }
+    .link::before, .link::after, .link i::after {
+      position: absolute;
+      display: block;
+      content: "";
+    }
+    .link::before { left: 0; right: 0; top: 50%; border-top: 1px solid currentColor; }
+    .link::after, .link i::after {
+      width: 7px; height: 7px; right: 2px; top: calc(50% - 3px);
+      border-right: 1px solid currentColor; border-top: 1px solid currentColor;
+      transform: rotate(45deg);
+    }
+    .link.both i::after { left: 2px; right: auto; transform: rotate(-135deg); }
+    .link span { position: absolute; inset: auto 0 calc(50% + 7px); text-align: center; color: var(--muted); font-size: .69rem; font-weight: 720; }
+    .services { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .services li { min-width: 0; padding: 9px 10px; border-top-width: 2px; }
+    .services li .scope { margin-bottom: 3px; }
+    .services li p { margin-top: 4px; }
+    .service-name { font-size: .89rem; }
+    .security {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 9px;
+      border-top: 1px solid #d6e3e4;
+      margin-top: 20px;
+      padding-top: 12px;
+      font-size: .78rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .security strong { color: var(--ink); }
+    .notification-flow {
+      display: grid;
+      align-items: stretch;
+      grid-template-columns: minmax(0, 1fr) 32px minmax(0, 1.05fr) 32px minmax(0, 1.03fr) 32px minmax(0, 1.04fr);
+    }
+    .notification-flow .link { color: var(--notification); }
+    .topic { margin-top: 12px; font-size: .76rem; line-height: 1.6; color: var(--muted); }
+    code { font-family: "SF Mono", Consolas, monospace; overflow-wrap: anywhere; }
+    footer { margin-top: 16px; color: var(--muted); font-size: .79rem; line-height: 1.6; }
+    @media (max-width: 880px) and (min-width: 701px) {
+      main { padding: 26px; }
+      .audio-flow { grid-template-columns: minmax(0, .9fr) 63px minmax(0, 1fr) 24px minmax(0, 1.75fr); }
+      .services li { padding: 7px; }
+      .node { padding: 10px; }
+    }
+    @media (max-width: 700px) {
+      .intro { align-items: start; }
+      .audio-flow, .notification-flow { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+      .link { min-height: 29px; }
+      .link::before { inset: 0 auto 0 50%; border: 0; border-left: 1px solid currentColor; }
+      .link::after { top: auto; right: auto; bottom: 2px; left: calc(50% - 3px); transform: rotate(135deg); }
+      .link.both i::after { inset: 2px auto auto calc(50% - 3px); transform: rotate(-45deg); }
+      .link span { inset: 5px auto auto calc(50% + 10px); text-align: left; }
+      .node p { font-size: .84rem; }
+      .region { padding: .38rem .52rem; }
+    }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      main { padding: 0; max-width: none; }
+      .intro { padding-bottom: 14px; }
+      .intro h1 { font-size: 29pt; }
+      .lane { margin-top: 13px; padding: 14px; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <div>
+        <h1>会話ロボットの<wbr><span>アーキテクチャ</span></h1>
+        <p>ラズパイで話しかけるとAWSが応答し、会話を終えると要約をLINEに届けます。</p>
+      </div>
+      <div class="region">AWS <code>us-east-1</code>（バージニア北部）</div>
+    </header>
+
+    <section class="lane" aria-labelledby="audio-title">
+      <div class="lane-title">
+        <h2 id="audio-title">音声会話</h2>
+        <p>話し終わりを検知し、返答音声を再生</p>
+      </div>
+      <div class="audio-flow">
+        <article class="node edge">
+          <span class="scope">端末</span>
+          <h3>Raspberry Pi</h3>
+          <p>Chromiumで録音・再生<br>USBマイクとHDMIスピーカー</p>
+          <p>端末内の接続プログラムがAWSへのリクエストに署名</p>
+        </article>
+        <div class="link both" aria-label="HTTPSで録音を送り、返答音声を受け取る"><span>HTTPS</span><i aria-hidden="true"></i></div>
+        <article class="node center">
+          <span class="scope">AWS</span>
+          <h3>対話用 Lambda</h3>
+          <p>会話画面とAPIを提供。録音を受け取り、文字起こしから読み上げまで順に呼び出す。</p>
+          <p><code>Lambda Function URL</code>（IAM認証）</p>
+        </article>
+        <div class="link both" aria-label="対話用Lambdaが処理APIを呼び出す"><i aria-hidden="true"></i></div>
+        <ul class="services" aria-label="対話用Lambdaが呼び出すサービス">
+          <li><span class="scope">音声認識</span><span class="service-name">Amazon Transcribe</span><p>日本語の文字起こし</p></li>
+          <li><span class="scope">返答・要約</span><span class="service-name">Amazon Bedrock</span><p>Nova Microで文章生成</p></li>
+          <li class="fish"><span class="scope">読み上げ・外部API</span><span class="service-name">Fish Audio</span><p>みきみもvoiceなどの音声</p></li>
+          <li><span class="scope">読み上げ・AWS</span><span class="service-name">Amazon Polly</span><p>Mizukiを選んだ場合</p></li>
+        </ul>
+      </div>
+      <div class="security">
+        <strong>端末認証</strong>
+        <span>ラズパイの端末証明書 → AWS IoT Coreの認証情報プロバイダー → 一時AWS認証情報 → Lambdaへの署名付きリクエスト</span>
+      </div>
+    </section>
+
+    <section class="lane notification" aria-labelledby="notice-title">
+      <div class="lane-title">
+        <h2 id="notice-title">LINEへの要約通知</h2>
+        <p>「会話を終える」を押すと、その回の要約を送信</p>
+      </div>
+      <div class="notification-flow">
+        <article class="node center">
+          <span class="scope">AWS</span>
+          <h3>対話用 Lambda</h3>
+          <p>Bedrockでその回の会話を要約し、要約テキストを発行する。</p>
+        </article>
+        <div class="link" aria-hidden="true"></div>
+        <article class="node">
+          <span class="scope">AWS</span>
+          <h3>AWS IoT Core</h3>
+          <p>トピックで受け取った要約イベントを、ルールで通知処理へ渡す。</p>
+        </article>
+        <div class="link" aria-hidden="true"></div>
+        <article class="node">
+          <span class="scope">AWS</span>
+          <h3>通知用 Lambda</h3>
+          <p>LINE Messaging APIを呼び出し、要約を一斉送信する。</p>
+        </article>
+        <div class="link" aria-hidden="true"></div>
+        <article class="node outside">
+          <span class="scope">外部サービス</span>
+          <h3>LINE</h3>
+          <p>公式アカウント「実験」の友だち全員に要約が届く。</p>
+        </article>
+      </div>
+      <p class="topic">要約イベントのトピック <code>cc26/voice-robot/line-summary</code></p>
+    </section>
+
+    <footer>Fish AudioとLINEのトークンはAWS Systems Manager Parameter Storeで暗号化して保管します。</footer>
+  </main>
+</body>
+</html>

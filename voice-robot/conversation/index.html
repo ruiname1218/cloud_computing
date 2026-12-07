@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会話ロボット</title>
+<style>
+:root { color-scheme: light; font-family: "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  color: #16254c; background: #e8edf9; --panel: #f8faff; --blue: #263e86; --line: #c2cee9; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; align-items: center; padding: clamp(16px, 6vw, 72px); }
+main { width: min(100%, 820px); margin: auto; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 18px; padding: clamp(20px, 5vw, 52px); display: grid; gap: 24px; }
+h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 3.5rem); line-height: 1.2; letter-spacing: .025em; }
+button { display: inline-flex; justify-content: center; align-items: center; gap: .75em; width: 100%; min-height: 4.5rem;
+  border: 0; border-radius: 9px; background: var(--blue); color: white; font: inherit; font-size: 1.2rem;
+  font-weight: 700; cursor: pointer; }
+button .dot { width: .8em; height: .8em; border-radius: 50%; border: 2px solid currentColor; }
+button[data-recording="true"] { background: #8b351c; }
+button[data-recording="true"] .dot { border-radius: 2px; background: currentColor; }
+button:disabled { opacity: .65; cursor: wait; }
+button:focus-visible, select:focus-visible { outline: 3px solid #975311; outline-offset: 4px; }
+.voice-picker:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; }
+.voice-picker label { font-weight: 700; }
+.voice-picker select { min-height: 2.75rem; max-width: 100%; flex: 1 1 13rem; padding: 0 .65rem;
+  color: inherit; background: white; border: 1px solid var(--line); border-radius: 7px; font: inherit; }
+#status { margin: 0; min-height: 1.6em; line-height: 1.6; }
+#line-summary-note { margin: 0; color: #41527e; font-size: .95rem; }
+dl { margin: 0; display: grid; grid-template-columns: 6rem minmax(0, 1fr); border-top: 1px solid var(--line); }
+dt, dd { margin: 0; padding: .9rem .4rem; line-height: 1.6; border-bottom: 1px solid var(--line); }
+dt { font-weight: 700; } dd { overflow-wrap: anywhere; }
+@media (max-width: 430px) { dl { grid-template-columns: 4.7rem minmax(0, 1fr); } }
+</style>
+<script src="/voice.js?v=aws-cloud" defer></script>
+</head>
+<body>
+<main>
+  <h1>会話ロボット</h1>
+  <div class="voice-picker" hidden>
+    <label for="voice">ロボットの声</label>
+    <select id="voice"></select>
+  </div>
+  <button id="talk" type="button" data-recording="false"><span class="dot" aria-hidden="true"></span><span id="label">会話を始める</span></button>
+  <p id="line-summary-note" hidden>会話を終えると、その回の要約をLINEに送ります。</p>
+  <p id="status" role="status">会話を始めて、日本語で話しかけてください。</p>
+  <dl>
+    <dt>あなた</dt><dd id="prompt">—</dd>
+    <dt>ロボット</dt><dd id="answer">—</dd>
+  </dl>
+</main>
+</body>
+</html>

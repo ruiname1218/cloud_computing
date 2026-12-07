@@ -1,0 +1,29 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.device/
+.dist/
+.env
+.env.*
+*.pem
+*.crt
+*.key
+*.csr
+*.p12
+*.pfx
+*-token
+*-token.txt
+*-key.txt
+line-config
+aws-bridge-config.json
+device-certificate.json
+
+# Local course handouts and console captures.
+/*.pdf
+/*.png
+
+# Older GPU experiment, separate from the deployed robot.
+/voice-robot/Dockerfile
+/voice-robot/relay.py
+/voice-robot/service.py
